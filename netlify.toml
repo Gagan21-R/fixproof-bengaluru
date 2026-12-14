@@ -1,0 +1,27 @@
+# Netlify: React site from client/dist + the Express API as a Netlify Function.
+[build]
+  command = "npm run build && node server/scripts/seed-if-empty.js"
+  publish = "client/dist"
+  functions = "server/netlify-functions"
+
+[build.environment]
+  NODE_VERSION = "20"
+  # Do not download a MongoDB binary during install (Atlas is used instead).
+  MONGOMS_DISABLE_POSTINSTALL = "1"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["mongoose", "mongodb", "express", "bcryptjs"]
+  ignored_node_modules = ["mongodb-memory-server"]
+
+# All API calls go to the function (status 200 = rewrite, the URL stays the same).
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# React Router: every other path loads the single-page app.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
