@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 /*
  * Demo seed data. Run standalone with `npm run seed` (wipes and reseeds MONGO_URI),
  * or automatically on server start when the database is empty.
@@ -202,10 +204,51 @@ ${pattern}
   return Buffer.from(svg);
 }
 
+// Real, openly licensed photos for each category (credits in server/seed-photos/CREDITS.md).
+// Issues of the same category rotate through the photos so neighbouring cards differ.
+const PHOTO_DIR = path.join(__dirname, '..', 'seed-photos');
+const photoTurn = {};
+function realPhoto(category, fixed) {
+  const kind = fixed ? 'fixed' : 'before';
+  const dir = path.join(PHOTO_DIR, category);
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter((f) => f.startsWith(kind + '-') && f.endsWith('.jpg')).sort();
+  if (!files.length) return null;
+  const key = `${category}:${kind}`;
+  const n = photoTurn[key] || 0;
+  photoTurn[key] = n + 1;
+  return fs.readFileSync(path.join(dir, files[n % files.length]));
+}
+
+function seedPhoto(category, label, fixed) {
+  const jpg = realPhoto(category, fixed);
+  if (jpg) return { data: jpg, contentType: 'image/jpeg' };
+  return { data: svgPhoto(category, label, fixed), contentType: 'image/svg+xml' };
+}
+
 async function media(category, label, fixed, uploadedBy) {
-  const data = svgPhoto(category, label, fixed);
-  const m = await Media.create({ data, contentType: 'image/svg+xml', size: data.length, uploadedBy });
+  const { data, contentType } = seedPhoto(category, label, fixed);
+  const m = await Media.create({ data, contentType, size: data.length, uploadedBy });
   return m._id;
+}
+
+// Swaps the old drawn placeholders in an already-seeded database for real photos,
+// in place, without touching users, issues or anything people uploaded.
+async function upgradeSeedPhotos() {
+  const issues = await Issue.find({}, { category: 1, code: 1, photo: 1, resolutionPhoto: 1 }).lean();
+  let swapped = 0;
+  for (const issue of issues) {
+    for (const [field, fixed] of [['photo', false], ['resolutionPhoto', true]]) {
+      if (!issue[field]) continue;
+      const m = await Media.findById(issue[field], { contentType: 1 }).lean();
+      if (!m || m.contentType !== 'image/svg+xml') continue;
+      const { data, contentType } = seedPhoto(issue.category, issue.code, fixed);
+      if (contentType === 'image/svg+xml') continue;
+      await Media.updateOne({ _id: m._id }, { $set: { data, contentType, size: data.length } });
+      swapped += 1;
+    }
+  }
+  return swapped;
 }
 
 async function seedDatabase({ wipe = false } = {}) {
@@ -321,7 +364,7 @@ async function seedDatabase({ wipe = false } = {}) {
   return { admin, officers, citizens };
 }
 
-module.exports = { seedDatabase };
+module.exports = { seedDatabase, upgradeSeedPhotos };
 
 if (require.main === module) {
   require('dotenv').config();

@@ -65,6 +65,11 @@ Railway / Cyclic / any Node host works the same way: build `npm run build`, star
 - `demo/record-demo.js` records it with Playwright (`bash demo/run-demo.sh`). Convert it with `ffmpeg -i demo/out/fixproof-demo.webm -vf "setpts=PTS/1.08,fps=30" -c:v libx264 -crf 22 -pix_fmt yuv420p demo/out/fixproof-demo.mp4`.
 - `demo/shots.js` regenerates `docs/screenshots/`.
 
+## Demo photos
+
+The demo issues use real, openly licensed photos (potholes, garbage, streetlights, waterlogging, footpaths, pipe leaks, and "after fix" shots).
+They are in `server/seed-photos/`, with photographer credits and licences in [server/seed-photos/CREDITS.md](server/seed-photos/CREDITS.md).
+
 ## Structure
 
 ```

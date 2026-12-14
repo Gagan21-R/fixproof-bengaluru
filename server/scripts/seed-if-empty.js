@@ -2,7 +2,7 @@
 // Seeding needs more time than a 10-second function allows, so it happens at build time instead.
 require('dotenv').config();
 const { connectDB, disconnectDB } = require('../src/config/db');
-const { seedDatabase } = require('../src/seed');
+const { seedDatabase, upgradeSeedPhotos } = require('../src/seed');
 const User = require('../src/models/User');
 
 (async () => {
@@ -17,7 +17,11 @@ const User = require('../src/models/User');
   await connectDB();
   const users = await User.estimatedDocumentCount();
   if (users === 0) await seedDatabase();
-  else console.log(`[seed] database already has ${users} users: leaving it as it is.`);
+  else {
+    console.log(`[seed] database already has ${users} users: keeping it.`);
+    const swapped = await upgradeSeedPhotos();
+    if (swapped) console.log(`[seed] replaced ${swapped} placeholder pictures with real photos.`);
+  }
   await disconnectDB();
 })().catch((err) => {
   console.error('[seed] failed:', err.message);
