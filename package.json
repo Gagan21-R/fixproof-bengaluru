@@ -1,0 +1,17 @@
+{
+  "name": "fixproof-bengaluru",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FIXPROOF Bengaluru: civic issue reporting with proof-of-fix, citizen verification and SLA escalation (MERN).",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "build": "npm run install:all && npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "test": "npm --prefix server test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

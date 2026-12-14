@@ -1,0 +1,18 @@
+# Render.com blueprint: one web service serves both the API and the built React app.
+services:
+  - type: web
+    name: fixproof-bengaluru
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false        # paste your MongoDB Atlas connection string in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SEED_ON_EMPTY
+        value: "true"
